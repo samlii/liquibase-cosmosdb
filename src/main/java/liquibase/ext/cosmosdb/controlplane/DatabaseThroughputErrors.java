@@ -17,10 +17,11 @@ final class DatabaseThroughputErrors {
      * @return the exception to throw for a failed throughput replace, or {@code null} to rethrow the original error
      */
     static ControlPlaneException translate(final String databaseName, final int statusCode, final String serviceMessage) {
-        if (statusCode == 404) {
+        final String message = serviceMessage == null ? "" : serviceMessage.toLowerCase(Locale.ROOT);
+        // 404 from ARM; the emulator answers a 400 "No offers found for the resource"
+        if (statusCode == 404 || message.contains("no offers found")) {
             return noSharedThroughput(databaseName);
         }
-        final String message = serviceMessage == null ? "" : serviceMessage.toLowerCase(Locale.ROOT);
         if (statusCode == 400 && (message.contains("autoscale") || message.contains("manual"))) {
             return modeMismatch(databaseName, serviceMessage);
         }

@@ -80,4 +80,18 @@ class SdkControlPlaneTest {
                         controlPlane.replaceDatabaseThroughput(ThroughputProperties.createManualThroughput(400)))
                 .isSameAs(forbidden);
     }
+
+    @Test
+    void replaceDatabaseThroughputRecognisesTheEmulatorWordingForNoSharedThroughput() {
+        when(client.getDatabase("db1")).thenReturn(database);
+        final com.azure.cosmos.CosmosException badRequest = org.mockito.Mockito.mock(com.azure.cosmos.CosmosException.class);
+        when(badRequest.getStatusCode()).thenReturn(400);
+        when(badRequest.getMessage()).thenReturn("{\"innerErrorMessage\":\"No offers found for the resource db1\"}");
+        org.mockito.Mockito.doThrow(badRequest).when(database).replaceThroughput(any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        controlPlane.replaceDatabaseThroughput(ThroughputProperties.createManualThroughput(400)))
+                .isInstanceOf(ControlPlaneException.class)
+                .hasMessageContaining("Database 'db1' has no shared throughput");
+    }
 }
