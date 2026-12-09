@@ -55,4 +55,29 @@ class SdkControlPlaneTest {
 
         verify(database).replaceThroughput(throughput);
     }
+
+    @Test
+    void replaceDatabaseThroughputExplainsThatTheDatabaseHasNoSharedThroughput() {
+        when(client.getDatabase("db1")).thenReturn(database);
+        final com.azure.cosmos.CosmosException notFound = org.mockito.Mockito.mock(com.azure.cosmos.CosmosException.class);
+        when(notFound.getStatusCode()).thenReturn(404);
+        org.mockito.Mockito.doThrow(notFound).when(database).replaceThroughput(any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        controlPlane.replaceDatabaseThroughput(ThroughputProperties.createManualThroughput(400)))
+                .isInstanceOf(ControlPlaneException.class)
+                .hasMessageContaining("Database 'db1' has no shared throughput");
+    }
+
+    @Test
+    void replaceDatabaseThroughputPropagatesOtherErrors() {
+        when(client.getDatabase("db1")).thenReturn(database);
+        final com.azure.cosmos.CosmosException forbidden = org.mockito.Mockito.mock(com.azure.cosmos.CosmosException.class);
+        when(forbidden.getStatusCode()).thenReturn(403);
+        org.mockito.Mockito.doThrow(forbidden).when(database).replaceThroughput(any());
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                        controlPlane.replaceDatabaseThroughput(ThroughputProperties.createManualThroughput(400)))
+                .isSameAs(forbidden);
+    }
 }

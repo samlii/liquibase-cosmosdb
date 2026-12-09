@@ -1,6 +1,7 @@
 package liquibase.ext.cosmosdb.controlplane;
 
 import com.azure.cosmos.CosmosDatabase;
+import com.azure.cosmos.CosmosException;
 import com.azure.cosmos.models.CosmosContainerProperties;
 import com.azure.cosmos.models.CosmosStoredProcedureProperties;
 import com.azure.cosmos.models.ThroughputProperties;
@@ -37,7 +38,16 @@ public class SdkControlPlane implements CosmosControlPlane {
 
     @Override
     public void replaceDatabaseThroughput(final ThroughputProperties throughput) {
-        database().replaceThroughput(throughput);
+        try {
+            database().replaceThroughput(throughput);
+        } catch (final CosmosException e) {
+            final ControlPlaneException translated =
+                    DatabaseThroughputErrors.translate(databaseName, e.getStatusCode(), e.getMessage());
+            if (translated == null) {
+                throw e;
+            }
+            throw translated;
+        }
     }
 
     @Override

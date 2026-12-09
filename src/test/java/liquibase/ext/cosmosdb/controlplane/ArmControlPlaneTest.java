@@ -105,6 +105,47 @@ class ArmControlPlaneTest {
         assertThat(parameters.getValue().resource().throughput()).isEqualTo(800);
     }
 
+    private static ManagementException armError(final int status, final String message) {
+        final HttpResponse response = org.mockito.Mockito.mock(HttpResponse.class);
+        when(response.getStatusCode()).thenReturn(status);
+        return new ManagementException(message, response);
+    }
+
+    @Test
+    void replaceDatabaseThroughputExplainsThatTheDatabaseHasNoSharedThroughput() {
+        final ManagementException notFound = armError(404, "Status code 404, \"{\\\"code\\\":\\\"NotFound\\\","
+                + "\\\"message\\\":\\\"Entity with the specified id does not exist in the system.\\\"}\"");
+        when(sql.updateSqlDatabaseThroughput(any(), any(), any(), any())).thenThrow(notFound);
+
+        assertThatThrownBy(() -> controlPlane.replaceDatabaseThroughput(com.azure.cosmos.models.ThroughputProperties.createManualThroughput(400)))
+                .isInstanceOf(liquibase.ext.cosmosdb.controlplane.ControlPlaneException.class)
+                .hasMessageContaining("Database 'db1' has no shared throughput")
+                .hasMessageContaining("databaseThroughput")
+                .hasMessageContaining("replaceContainer");
+    }
+
+    @Test
+    void replaceDatabaseThroughputExplainsThatTheModeCannotBeSwitched() {
+        final ManagementException badRequest = armError(400, "Existing offer needs to be autoscale to be able to update autoscale settings\r\n"
+                + "ActivityId: 71769a70-e587-4d04-9695-05646a661d5f, Microsoft.Azure.Documents.Common/2.14.0");
+        when(sql.updateSqlDatabaseThroughput(any(), any(), any(), any())).thenThrow(badRequest);
+
+        assertThatThrownBy(() -> controlPlane.replaceDatabaseThroughput(com.azure.cosmos.models.ThroughputProperties.createAutoscaledThroughput(4000)))
+                .isInstanceOf(liquibase.ext.cosmosdb.controlplane.ControlPlaneException.class)
+                .hasMessageContaining("cannot switch between manual and autoscale")
+                .hasMessageContaining("Existing offer needs to be autoscale to be able to update autoscale settings")
+                .hasMessageNotContaining("ActivityId");
+    }
+
+    @Test
+    void replaceDatabaseThroughputPropagatesOtherErrors() {
+        final ManagementException tooLow = armError(400, "The requested throughput is below the minimum of 400");
+        when(sql.updateSqlDatabaseThroughput(any(), any(), any(), any())).thenThrow(tooLow);
+
+        assertThatThrownBy(() -> controlPlane.replaceDatabaseThroughput(com.azure.cosmos.models.ThroughputProperties.createManualThroughput(100)))
+                .isSameAs(tooLow);
+    }
+
     @Test
     void errorsOtherThanNotFoundArePropagated() {
         final HttpResponse response = org.mockito.Mockito.mock(HttpResponse.class);

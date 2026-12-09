@@ -69,8 +69,18 @@ public class ArmControlPlane implements CosmosControlPlane {
 
     @Override
     public void replaceDatabaseThroughput(final ThroughputProperties throughput) {
-        sqlResources.updateSqlDatabaseThroughput(resourceGroup, accountName, databaseName,
-                ArmModelMapper.toThroughputUpdate(throughput));
+        try {
+            sqlResources.updateSqlDatabaseThroughput(resourceGroup, accountName, databaseName,
+                    ArmModelMapper.toThroughputUpdate(throughput));
+        } catch (final ManagementException e) {
+            final int status = e.getResponse() == null ? -1 : e.getResponse().getStatusCode();
+            final String serviceMessage = e.getValue() != null ? e.getValue().getMessage() : e.getMessage();
+            final ControlPlaneException translated = DatabaseThroughputErrors.translate(databaseName, status, serviceMessage);
+            if (translated == null) {
+                throw e;
+            }
+            throw translated;
+        }
     }
 
     @Override
