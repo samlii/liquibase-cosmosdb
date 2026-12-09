@@ -24,6 +24,9 @@ resource "azurerm_cosmosdb_sql_database" "this" {
   name                = var.database_name
   resource_group_name = var.resource_group_name
   account_name        = var.account_name
+  # Shared throughput, optional (not for serverless accounts):
+  # throughput = 400
+  # or autoscale_settings { max_throughput = 4000 }
 }
 
 resource "azurerm_cosmosdb_sql_container" "changelog" {

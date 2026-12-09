@@ -89,6 +89,22 @@ class CosmosConnectionTest {
 
     @SneakyThrows
     @Test
+    void shouldCreateDatabaseWithSharedThroughputFromTheConnectionString() {
+        CosmosConnection connection = new CosmosConnection();
+
+        when(driverMock.connect(any())).thenReturn(clientMock);
+        when(clientMock.getDatabase(any())).thenReturn(databaseMock);
+        connection.open("cosmosdb://{\"accountEndpoint\":\"https://localhost:8081\",\"accountKey\":\"k\","
+                + "\"databaseName\":\"testdb1\",\"databaseMaxThroughput\":\"4000\"}", driverMock, propertiesMock);
+
+        final org.mockito.ArgumentCaptor<com.azure.cosmos.models.ThroughputProperties> throughput =
+                org.mockito.ArgumentCaptor.forClass(com.azure.cosmos.models.ThroughputProperties.class);
+        verify(clientMock).createDatabaseIfNotExists(org.mockito.ArgumentMatchers.eq("testdb1"), throughput.capture());
+        assertThat(throughput.getValue().getAutoscaleMaxThroughput()).isEqualTo(4000);
+    }
+
+    @SneakyThrows
+    @Test
     void shouldOnlyVerifyTheDatabaseWhenControlPlaneIsSkipped() {
         CosmosConnection connection = new CosmosConnection();
 

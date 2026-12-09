@@ -70,4 +70,11 @@ class ControlPlaneFactoryTest {
     void identityDoesNotNeedArmParametersWhenTheControlPlaneIsSkipped() {
         assertThatCode(() -> ControlPlaneFactory.validate(cs(ENDPOINT + ",\"useAzureIdentity\":\"true\",\"skipControlPlane\":\"true\""))).doesNotThrowAnyException();
     }
+
+    @Test
+    void conflictingDatabaseThroughputIsRejectedEvenWhenTheControlPlaneIsSkipped() {
+        assertThatIllegalArgumentException().isThrownBy(() -> ControlPlaneFactory.validate(fromJsonConnectionString(
+                "cosmosdb://{\"skipControlPlane\":\"true\",\"databaseThroughput\":\"400\",\"databaseMaxThroughput\":\"4000\"}")))
+                .withMessageContaining("not both");
+    }
 }

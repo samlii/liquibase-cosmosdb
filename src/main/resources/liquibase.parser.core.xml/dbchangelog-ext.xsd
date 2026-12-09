@@ -36,6 +36,18 @@
 
     </xsd:element>
 
+    <xsd:element name="replaceDatabaseThroughput">
+
+        <xsd:complexType>
+
+            <xsd:sequence>
+                <xsd:element name="throughputProperties" type="xsd:string" minOccurs="1" maxOccurs="1"/>
+            </xsd:sequence>
+
+        </xsd:complexType>
+
+    </xsd:element>
+
     <xsd:element name="deleteContainer">
 
         <xsd:complexType>

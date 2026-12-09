@@ -41,7 +41,7 @@ class SkippedControlPlaneTest {
 
     @Test
     void createDatabaseIfNotExistsOnlyChecksTheDatabaseExists() {
-        assertThatCode(controlPlane::createDatabaseIfNotExists).doesNotThrowAnyException();
+        assertThatCode(() -> controlPlane.createDatabaseIfNotExists(null)).doesNotThrowAnyException();
 
         verify(database).read();
         verifyNoMoreInteractions(database);
@@ -51,9 +51,26 @@ class SkippedControlPlaneTest {
     void createDatabaseIfNotExistsFailsWithClearMessageWhenDatabaseIsMissing() {
         doThrow(new IllegalStateException("404")).when(database).read();
 
-        assertThatThrownBy(controlPlane::createDatabaseIfNotExists)
+        assertThatThrownBy(() -> controlPlane.createDatabaseIfNotExists(null))
                 .isInstanceOf(ControlPlaneException.class)
                 .hasMessageContaining("Database 'db1' does not exist")
+                .hasMessageContaining("skipControlPlane=true");
+    }
+
+    @Test
+    void createDatabaseIfNotExistsIgnoresThroughputWithoutCreatingAnything() {
+        assertThatCode(() -> controlPlane.createDatabaseIfNotExists(
+                com.azure.cosmos.models.ThroughputProperties.createManualThroughput(400))).doesNotThrowAnyException();
+
+        verify(database).read();
+        verifyNoMoreInteractions(database);
+    }
+
+    @Test
+    void replaceDatabaseThroughputFails() {
+        assertThatThrownBy(() -> controlPlane.replaceDatabaseThroughput(
+                com.azure.cosmos.models.ThroughputProperties.createManualThroughput(400)))
+                .isInstanceOf(ControlPlaneException.class)
                 .hasMessageContaining("skipControlPlane=true");
     }
 

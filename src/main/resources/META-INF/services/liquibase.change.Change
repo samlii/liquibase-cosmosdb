@@ -7,3 +7,4 @@ liquibase.ext.cosmosdb.change.CreateItemChange
 liquibase.ext.cosmosdb.change.UpsertItemChange
 liquibase.ext.cosmosdb.change.UpdateEachItemChange
 liquibase.ext.cosmosdb.change.DeleteEachItemChange
+liquibase.ext.cosmosdb.change.ReplaceDatabaseThroughputChange

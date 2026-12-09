@@ -28,9 +28,11 @@ public final class ControlPlaneFactory {
      * Fails fast, before any connection is made, when the connection string cannot be used to manage
      * databases and containers.
      *
-     * @throws IllegalArgumentException when Azure Identity is used and ARM parameters are missing
+     * @throws IllegalArgumentException when Azure Identity is used and ARM parameters are missing, or the database
+     *                                  throughput properties are invalid
      */
     public static void validate(final CosmosConnectionString connectionString) {
+        connectionString.getDatabaseThroughput(); // rejects conflicting or invalid throughput values
         if (connectionString.isSkipControlPlane() || !connectionString.isUseAzureIdentity()) {
             return;
         }

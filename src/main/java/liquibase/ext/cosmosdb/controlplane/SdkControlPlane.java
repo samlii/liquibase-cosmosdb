@@ -27,8 +27,17 @@ public class SdkControlPlane implements CosmosControlPlane {
     }
 
     @Override
-    public void createDatabaseIfNotExists() {
-        client.createDatabaseIfNotExists(databaseName);
+    public void createDatabaseIfNotExists(final ThroughputProperties throughput) {
+        if (nonNull(throughput)) {
+            client.createDatabaseIfNotExists(databaseName, throughput);
+        } else {
+            client.createDatabaseIfNotExists(databaseName);
+        }
+    }
+
+    @Override
+    public void replaceDatabaseThroughput(final ThroughputProperties throughput) {
+        database().replaceThroughput(throughput);
     }
 
     @Override

@@ -48,6 +48,17 @@ The available changes implemented are:
 This is implicit change not available for use and it is called when Connection is initialised. 
 A database (with provided DatabaseName in JSON connection string) is crested if not exists. 
 All subsequent changes are applied to the created DB.
+Shared database throughput can be set for a database created this way with the `databaseThroughput` (manual) or
+`databaseMaxThroughput` (autoscale) connection string properties, see
+[Connection string properties](#connection-string-properties). Cosmos ignores them if the database already exists.
+</p>
+
+* replaceDatabaseThroughput [SDK](https://learn.microsoft.com/en-us/java/api/com.azure.cosmos.cosmosdatabase.replacethroughput)
+<p>
+Replaces the shared throughput of the database from the connection string, either manual as a number or auto as a json
+(`{"maxThroughput": 4000}`), as for containers. The database must already have shared throughput. A change that
+specifies no usable throughput fails. Cosmos enforces its minimum throughput and scale-down limits.
+Switching between manual and autoscale is not supported.
 </p>
 
 * createContainer [REST](https://docs.microsoft.com/en-us/rest/api/cosmos-db/create-a-collection) [SDK](https://docs.microsoft.com/en-us/java/api/com.azure.cosmos.cosmosdatabase.createcontainer?view=azure-java-stable)
@@ -203,6 +214,8 @@ two ways to use one:
 | `accountName` | ARM | Cosmos account name. Optional when `accountEndpoint` is a standard `https://<account>.documents.azure.com` |
 | `tenantId` | ARM, optional | Tenant used to get tokens, if it cannot be resolved from the environment |
 | `azureEnvironment` | ARM, optional | `azureCloud` (default), `azureUSGovernment` or `azureChinaCloud` |
+| `databaseThroughput` | all, optional | Manual shared throughput (RU/s) for a database that Liquibase creates. Ignored if the database exists. Not with `databaseMaxThroughput` |
+| `databaseMaxThroughput` | all, optional | Autoscale max shared throughput (RU/s) for a database that Liquibase creates. Ignored if the database exists. Not with `databaseThroughput` |
 
 `accountKey` is not required with `useAzureIdentity`. Use the JSON connection string format: the URL format always
 expects a key.
@@ -239,7 +252,8 @@ missing properties.
   *Cosmos DB Built-in Data Contributor*. This is a Cosmos role (`sqlRoleAssignments`), not an Azure RBAC role.
 * **Identity + ARM**: additionally an Azure RBAC role on the account that allows writing and deleting
   `Microsoft.DocumentDB/databaseAccounts/sqlDatabases` and `.../sqlDatabases/containers`, plus
-  `.../throughputSettings` and `.../storedProcedures` if your changelogs use them.
+  `.../throughputSettings` (also used by `replaceDatabaseThroughput`) and `.../storedProcedures` if your changelogs
+  use them.
 
 ### What `skipControlPlane` does
 
@@ -250,8 +264,8 @@ when it is missing:
 * the changelog and lock containers must exist: the extension finds them and carries on
 * a `createContainer` change succeeds if the container already exists, and fails if it does not. **Its
   definition is not compared** with the container that exists.
-* `replaceContainer`, `deleteContainer`, `createStoredProcedure`, `deleteStoredProcedure`, deleting the database
-  and `drop-all` **fail** instead of being recorded as applied without having done anything.
+* `replaceContainer`, `replaceDatabaseThroughput`, `deleteContainer`, `createStoredProcedure`,
+  `deleteStoredProcedure`, deleting the database and `drop-all` **fail** instead of being recorded as applied without having done anything.
 
 ### Identities with data plane access only
 

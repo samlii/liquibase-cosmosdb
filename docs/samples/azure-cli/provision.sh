@@ -12,6 +12,7 @@ set -euo pipefail
 CHANGELOG="${CHANGELOG:-DATABASECHANGELOG}"
 CHANGELOG_LOCK="${CHANGELOG_LOCK:-DATABASECHANGELOGLOCK}"
 
+# Optional shared throughput (not for serverless accounts): add --throughput 400, or --max-throughput 4000 for autoscale
 az cosmosdb sql database create -g "$RESOURCE_GROUP" -a "$ACCOUNT" -n "$DATABASE"
 
 az cosmosdb sql container create -g "$RESOURCE_GROUP" -a "$ACCOUNT" -d "$DATABASE" -n "$CHANGELOG" \

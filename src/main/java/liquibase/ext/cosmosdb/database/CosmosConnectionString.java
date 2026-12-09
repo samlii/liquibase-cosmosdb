@@ -1,5 +1,6 @@
 package liquibase.ext.cosmosdb.database;
 
+import com.azure.cosmos.models.ThroughputProperties;
 import com.azure.core.util.UrlBuilder;
 import com.azure.core.management.AzureEnvironment;
 import com.azure.cosmos.ConnectionMode;
@@ -34,6 +35,8 @@ public class CosmosConnectionString {
     public static final String ACCOUNT_NAME_PROPERTY = "accountName";
     public static final String TENANT_ID_PROPERTY = "tenantId";
     public static final String AZURE_ENVIRONMENT_PROPERTY = "azureEnvironment";
+    public static final String DATABASE_THROUGHPUT_PROPERTY = "databaseThroughput";
+    public static final String DATABASE_MAX_THROUGHPUT_PROPERTY = "databaseMaxThroughput";
 
     private static final Pattern ACCOUNT_NAME_FROM_ENDPOINT = Pattern.compile("^https?://([^./:]+)\\.documents\\.");
 
@@ -171,6 +174,38 @@ public class CosmosConnectionString {
      */
     public boolean isSkipControlPlane() {
         return getProperty(SKIP_CONTROL_PLANE_PROPERTY).map(StringUtil::trimToNull).map(Boolean::parseBoolean).orElse(false);
+    }
+
+    /**
+     * Shared throughput for a database created by Liquibase: {@code databaseThroughput} (manual RU/s) or
+     * {@code databaseMaxThroughput} (autoscale max RU/s). Cosmos ignores it when the database already exists.
+     *
+     * @throws IllegalArgumentException when both are set or a value is not a positive integer
+     */
+    public Optional<ThroughputProperties> getDatabaseThroughput() {
+        final Optional<Integer> manual = getPositiveInt(DATABASE_THROUGHPUT_PROPERTY);
+        final Optional<Integer> autoscale = getPositiveInt(DATABASE_MAX_THROUGHPUT_PROPERTY);
+        if (manual.isPresent() && autoscale.isPresent()) {
+            throw new IllegalArgumentException(String.format(
+                    "Set either %s (manual) or %s (autoscale), not both.",
+                    DATABASE_THROUGHPUT_PROPERTY, DATABASE_MAX_THROUGHPUT_PROPERTY));
+        }
+        return manual.map(ThroughputProperties::createManualThroughput)
+                .or(() -> autoscale.map(ThroughputProperties::createAutoscaledThroughput));
+    }
+
+    private Optional<Integer> getPositiveInt(final String property) {
+        return getProperty(property).map(StringUtil::trimToNull).map(value -> {
+            try {
+                final int parsed = Integer.parseInt(value);
+                if (parsed > 0) {
+                    return parsed;
+                }
+            } catch (final NumberFormatException e) {
+                // reported below
+            }
+            throw new IllegalArgumentException("Invalid " + property + ": '" + value + "'. It must be a positive integer (RU/s).");
+        });
     }
 
     /**

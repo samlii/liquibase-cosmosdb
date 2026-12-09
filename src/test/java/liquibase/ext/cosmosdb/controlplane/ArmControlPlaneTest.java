@@ -49,7 +49,7 @@ class ArmControlPlaneTest {
 
     @Test
     void createDatabaseIsSkippedWhenItExists() {
-        controlPlane.createDatabaseIfNotExists();
+        controlPlane.createDatabaseIfNotExists(null);
 
         verify(sql).getSqlDatabase(RG, ACCOUNT, DB);
         verify(sql, never()).createUpdateSqlDatabase(any(), any(), any(), any());
@@ -60,12 +60,49 @@ class ArmControlPlaneTest {
         final ManagementException notFound = notFound();
         when(sql.getSqlDatabase(RG, ACCOUNT, DB)).thenThrow(notFound);
 
-        controlPlane.createDatabaseIfNotExists();
+        controlPlane.createDatabaseIfNotExists(null);
 
         final ArgumentCaptor<SqlDatabaseCreateUpdateParameters> parameters = ArgumentCaptor.forClass(SqlDatabaseCreateUpdateParameters.class);
         verify(sql).createUpdateSqlDatabase(org.mockito.ArgumentMatchers.eq(RG), org.mockito.ArgumentMatchers.eq(ACCOUNT),
                 org.mockito.ArgumentMatchers.eq(DB), parameters.capture());
         assertThat(parameters.getValue().resource().id()).isEqualTo(DB);
+    }
+
+    @Test
+    void createDatabaseSendsSharedThroughput() {
+        final ManagementException notFound = notFound();
+        when(sql.getSqlDatabase(RG, ACCOUNT, DB)).thenThrow(notFound);
+
+        controlPlane.createDatabaseIfNotExists(com.azure.cosmos.models.ThroughputProperties.createAutoscaledThroughput(4000));
+
+        final ArgumentCaptor<SqlDatabaseCreateUpdateParameters> parameters = ArgumentCaptor.forClass(SqlDatabaseCreateUpdateParameters.class);
+        verify(sql).createUpdateSqlDatabase(org.mockito.ArgumentMatchers.eq(RG), org.mockito.ArgumentMatchers.eq(ACCOUNT),
+                org.mockito.ArgumentMatchers.eq(DB), parameters.capture());
+        assertThat(parameters.getValue().options().autoscaleSettings().maxThroughput()).isEqualTo(4000);
+    }
+
+    @Test
+    void createDatabaseWithoutThroughputSendsNoOptions() {
+        final ManagementException notFound = notFound();
+        when(sql.getSqlDatabase(RG, ACCOUNT, DB)).thenThrow(notFound);
+
+        controlPlane.createDatabaseIfNotExists(null);
+
+        final ArgumentCaptor<SqlDatabaseCreateUpdateParameters> parameters = ArgumentCaptor.forClass(SqlDatabaseCreateUpdateParameters.class);
+        verify(sql).createUpdateSqlDatabase(org.mockito.ArgumentMatchers.eq(RG), org.mockito.ArgumentMatchers.eq(ACCOUNT),
+                org.mockito.ArgumentMatchers.eq(DB), parameters.capture());
+        assertThat(parameters.getValue().options()).isNull();
+    }
+
+    @Test
+    void replaceDatabaseThroughputUpdatesTheDatabaseThroughputSettings() {
+        controlPlane.replaceDatabaseThroughput(com.azure.cosmos.models.ThroughputProperties.createManualThroughput(800));
+
+        final ArgumentCaptor<com.azure.resourcemanager.cosmos.models.ThroughputSettingsUpdateParameters> parameters =
+                ArgumentCaptor.forClass(com.azure.resourcemanager.cosmos.models.ThroughputSettingsUpdateParameters.class);
+        verify(sql).updateSqlDatabaseThroughput(org.mockito.ArgumentMatchers.eq(RG), org.mockito.ArgumentMatchers.eq(ACCOUNT),
+                org.mockito.ArgumentMatchers.eq(DB), parameters.capture());
+        assertThat(parameters.getValue().resource().throughput()).isEqualTo(800);
     }
 
     @Test
@@ -75,7 +112,7 @@ class ArmControlPlaneTest {
         final ManagementException forbidden = new ManagementException("forbidden", response);
         when(sql.getSqlDatabase(RG, ACCOUNT, DB)).thenThrow(forbidden);
 
-        assertThatThrownBy(controlPlane::createDatabaseIfNotExists).isInstanceOf(ManagementException.class);
+        assertThatThrownBy(() -> controlPlane.createDatabaseIfNotExists(null)).isInstanceOf(ManagementException.class);
     }
 
     @Test

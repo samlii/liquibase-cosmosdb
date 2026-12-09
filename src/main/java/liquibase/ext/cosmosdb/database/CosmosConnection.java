@@ -142,7 +142,7 @@ public class CosmosConnection extends AbstractNoSqlConnection {
 
         try {
             this.controlPlane = ControlPlaneFactory.create(cosmosConnectionString, this.cosmosClient);
-            this.controlPlane.createDatabaseIfNotExists();
+            this.controlPlane.createDatabaseIfNotExists(cosmosConnectionString.getDatabaseThroughput().orElse(null));
             this.cosmosDatabase = this.cosmosClient.getDatabase(databaseName);
         } catch (final ControlPlaneException e) {
             throw new DatabaseException(e.getMessage(), e);

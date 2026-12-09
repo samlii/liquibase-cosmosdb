@@ -22,8 +22,18 @@ public interface CosmosControlPlane {
 
     /**
      * Makes sure the connection string database exists.
+     *
+     * @param throughput shared database throughput used only if the database has to be created,
+     *                   {@code null} for none
      */
-    void createDatabaseIfNotExists();
+    void createDatabaseIfNotExists(ThroughputProperties throughput);
+
+    /**
+     * Changes the shared throughput of the database.
+     *
+     * @param throughput new throughput, not {@code null}
+     */
+    void replaceDatabaseThroughput(ThroughputProperties throughput);
 
     void deleteDatabase();
 

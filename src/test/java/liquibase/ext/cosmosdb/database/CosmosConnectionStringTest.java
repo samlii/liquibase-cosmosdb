@@ -196,6 +196,30 @@ class CosmosConnectionStringTest {
         }
 
         @Test
+        void databaseThroughput_is_manual_or_autoscale_or_absent() {
+            assertThat(fromJsonConnectionString("cosmosdb://{}").getDatabaseThroughput()).isNotPresent();
+            assertThat(fromJsonConnectionString("cosmosdb://{\"databaseThroughput\":\"400\"}").getDatabaseThroughput().orElseThrow()
+                    .getManualThroughput()).isEqualTo(400);
+            assertThat(fromJsonConnectionString("cosmosdb://{\"databaseMaxThroughput\":\"4000\"}").getDatabaseThroughput().orElseThrow()
+                    .getAutoscaleMaxThroughput()).isEqualTo(4000);
+            assertThat(fromUrlConnectionString("cosmosdb://h:key@h:8080/db?databaseThroughput=800").getDatabaseThroughput().orElseThrow()
+                    .getManualThroughput()).isEqualTo(800);
+        }
+
+        @Test
+        void databaseThroughput_rejects_both_modes_and_invalid_values() {
+            org.assertj.core.api.Assertions.assertThatIllegalArgumentException().isThrownBy(() -> fromJsonConnectionString(
+                    "cosmosdb://{\"databaseThroughput\":\"400\",\"databaseMaxThroughput\":\"4000\"}").getDatabaseThroughput())
+                    .withMessageContaining("not both");
+            org.assertj.core.api.Assertions.assertThatIllegalArgumentException().isThrownBy(() -> fromJsonConnectionString(
+                    "cosmosdb://{\"databaseThroughput\":\"abc\"}").getDatabaseThroughput())
+                    .withMessageContaining("databaseThroughput");
+            org.assertj.core.api.Assertions.assertThatIllegalArgumentException().isThrownBy(() -> fromJsonConnectionString(
+                    "cosmosdb://{\"databaseMaxThroughput\":\"0\"}").getDatabaseThroughput())
+                    .withMessageContaining("databaseMaxThroughput");
+        }
+
+        @Test
         void accountName_falls_back_to_the_endpoint_host() {
             assertThat(fromJsonConnectionString("cosmosdb://{\"accountEndpoint\":\"https://acct1.documents.azure.com:443/\"}").getAccountName()).hasValue("acct1");
             assertThat(fromJsonConnectionString("cosmosdb://{\"accountEndpoint\":\"https://localhost:8081\"}").getAccountName()).isNotPresent();

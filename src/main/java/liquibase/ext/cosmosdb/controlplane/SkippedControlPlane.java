@@ -15,7 +15,7 @@ import liquibase.logging.Logger;
  * No management operation is performed. What the extension needs in order to run is verified instead, and
  * a clear error is raised when it is missing:
  * <ul>
- *     <li>{@link #createDatabaseIfNotExists()} checks the database exists</li>
+ *     <li>{@link #createDatabaseIfNotExists} checks the database exists</li>
  *     <li>{@link #createContainer} is satisfied by the container already existing (this covers the changelog
  *     and lock containers, and {@code createContainer} changes whose container was provisioned externally)</li>
  *     <li>everything else (replace, delete, stored procedures) fails rather than being silently marked as
@@ -37,7 +37,11 @@ public class SkippedControlPlane implements CosmosControlPlane {
     }
 
     @Override
-    public void createDatabaseIfNotExists() {
+    public void createDatabaseIfNotExists(final ThroughputProperties throughput) {
+        if (throughput != null) {
+            log.warning("databaseThroughput/databaseMaxThroughput is ignored because the control plane is skipped: "
+                    + "set the throughput where database '" + databaseName + "' is provisioned.");
+        }
         try {
             client.getDatabase(databaseName).read();
         } catch (final Exception e) {
@@ -58,6 +62,11 @@ public class SkippedControlPlane implements CosmosControlPlane {
                     "Container '%s' does not exist in database '%s'. %s", containerId, databaseName, HINT));
         }
         log.info(String.format("Control plane skipped, using existing container '%s'. Its definition is not verified.", containerId));
+    }
+
+    @Override
+    public void replaceDatabaseThroughput(final ThroughputProperties throughput) {
+        throw unsupported("replace the throughput of database " + databaseName);
     }
 
     @Override

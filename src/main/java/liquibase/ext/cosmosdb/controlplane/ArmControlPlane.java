@@ -57,12 +57,20 @@ public class ArmControlPlane implements CosmosControlPlane {
     }
 
     @Override
-    public void createDatabaseIfNotExists() {
+    public void createDatabaseIfNotExists(final ThroughputProperties throughput) {
         if (exists(() -> sqlResources.getSqlDatabase(resourceGroup, accountName, databaseName))) {
             return;
         }
         sqlResources.createUpdateSqlDatabase(resourceGroup, accountName, databaseName,
-                new SqlDatabaseCreateUpdateParameters().withResource(new SqlDatabaseResource().withId(databaseName)));
+                new SqlDatabaseCreateUpdateParameters()
+                        .withResource(new SqlDatabaseResource().withId(databaseName))
+                        .withOptions(ArmModelMapper.toOptions(throughput)));
+    }
+
+    @Override
+    public void replaceDatabaseThroughput(final ThroughputProperties throughput) {
+        sqlResources.updateSqlDatabaseThroughput(resourceGroup, accountName, databaseName,
+                ArmModelMapper.toThroughputUpdate(throughput));
     }
 
     @Override
