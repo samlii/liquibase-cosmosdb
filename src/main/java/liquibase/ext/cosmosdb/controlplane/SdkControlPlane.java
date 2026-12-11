@@ -67,8 +67,11 @@ public class SdkControlPlane implements CosmosControlPlane {
                                       final boolean replaceExisting) {
         final var scripts = database().getContainer(containerId).getScripts();
         if (replaceExisting) {
-            //TODO: Not working, not clear why
-            scripts.getStoredProcedure(properties.getId()).replace(properties);
+            // The SDK builds the request from the self link, which only a procedure read from the service has.
+            final var procedure = scripts.getStoredProcedure(properties.getId());
+            final var existing = procedure.read().getProperties();
+            existing.setBody(properties.getBody());
+            procedure.replace(existing);
         } else {
             scripts.createStoredProcedure(properties);
         }

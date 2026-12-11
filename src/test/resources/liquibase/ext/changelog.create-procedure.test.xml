@@ -65,19 +65,18 @@
 
     </changeSet>
 
-    <!--TODO; Replace Not working  -->
-    <!--changeSet id="3" author="alex">
+    <changeSet id="3" author="alex">
         <comment>Replace Stored Procedure</comment>
 
         <ext:createStoredProcedure containerId="procedureContainer1">
 
             <ext:procedureProperties>
-                <- @formatter:off ->
+                <!-- @formatter:off -->
                 {
                 "body": "function sproc_2() {var context = getContext(); var response = context.getResponse(); response.setBody(\"Original\");}",
                 "id": "sproc_2"
                 }
-                <- @formatter:on ->
+                <!-- @formatter:on -->
             </ext:procedureProperties>
 
         </ext:createStoredProcedure>
@@ -85,17 +84,17 @@
         <ext:createStoredProcedure containerId="procedureContainer1" replaceExisting="true">
 
             <ext:procedureProperties>
-                <- @formatter:off ->
+                <!-- @formatter:off -->
                 {
                 "body": "function sproc_2() {var context = getContext(); var response = context.getResponse(); response.setBody(\"Replaced\");}",
                 "id": "sproc_2"
                 }
-                <- @formatter:on ->
+                <!-- @formatter:on -->
             </ext:procedureProperties>
 
         </ext:createStoredProcedure>
 
-    </changeSet-->
+    </changeSet>
 
     <changeSet id="4" author="alex">
         <comment>Delete Stored Procedure</comment>

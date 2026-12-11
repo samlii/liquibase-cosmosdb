@@ -138,13 +138,11 @@ class CosmosLiquibaseIT extends AbstractCosmosWithConnectionIntegrationTest {
                 .returns("function sproc_1() {var context = getContext(); var response = context.getResponse(); response.setBody(1);}",
                         CosmosStoredProcedureProperties::getBody);
 
-        // TODO: Replace not working fails with IllegalArgumentException: Entity with the specified id does not exist in the system.
-
-        //        assertThat(container.getScripts().getStoredProcedure("sproc_2").read().getProperties())
-        //                .isNotNull()
-        //                .returns("sproc_2", CosmosStoredProcedureProperties::getId)
-        //                .returns("function() sproc_2 {var context = getContext(); var response = context.getResponse(); response.setBody(\"Replaced\");}",
-        //                CosmosStoredProcedureProperties::getBody);
+        assertThat(container.getScripts().getStoredProcedure("sproc_2").read().getProperties())
+                .isNotNull()
+                .returns("sproc_2", CosmosStoredProcedureProperties::getId)
+                .returns("function sproc_2() {var context = getContext(); var response = context.getResponse(); response.setBody(\"Replaced\");}",
+                        CosmosStoredProcedureProperties::getBody);
 
         assertThat(container.getScripts().readAllStoredProcedures().stream().map(CosmosStoredProcedureProperties::getId).anyMatch(p -> p.equals("sproc_3")))
                 .isFalse();
